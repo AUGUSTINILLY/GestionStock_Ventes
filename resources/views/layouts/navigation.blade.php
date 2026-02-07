@@ -54,6 +54,43 @@
                 </div>
             </div>
 
+            <div class="hidden sm:flex sm:items-center sm:ms-6">
+                <x-dropdown align="right" width="48">
+                    <x-slot name="trigger">
+                        <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition ease-in-out duration-150">
+                
+
+                            <div>
+                                
+                                <svg xmlns="http://www.w3.org/2000/svg" 
+                                    class="h-6 w-6" 
+                                    fill="none" 
+                                    viewBox="0 0 24 24" 
+                                    stroke="currentColor">
+                                <path stroke-linecap="round" 
+                                        stroke-linejoin="round" 
+                                        stroke-width="2" 
+                                        d="M11.049 2.927c.3-1.14 1.952-1.14 2.252 0a1.724 1.724 0 002.573 1.02c.986-.57 2.197.444 1.627 1.43a1.724 1.724 0 001.02 2.573c1.14.3 1.14 1.952 0 2.252a1.724 1.724 0 00-1.02 2.573c.57.986-.444 2.197-1.43 1.627a1.724 1.724 0 00-2.573 1.02c-.3 1.14-1.952 1.14-2.252 0a1.724 1.724 0 00-2.573-1.02c-.986.57-2.197-.444-1.627-1.43a1.724 1.724 0 00-1.02-2.573c-1.14-.3-1.14-1.952 0-2.252a1.724 1.724 0 001.02-2.573c-.57-.986.444-2.197 1.43-1.627a1.724 1.724 0 002.573-1.02z" />
+                                <path stroke-linecap="round" 
+                                        stroke-linejoin="round" 
+                                        stroke-width="2" 
+                                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                </svg>
+
+                            </div>
+                        </button>
+                    </x-slot>
+
+                    <x-slot name="content">
+                        <x-dropdown-link :href="route('liste_produits')">
+                            {{ __('utilisateurs') }}
+                        </x-dropdown-link>
+
+                        
+                    </x-slot>
+                </x-dropdown>
+            </div>
+
             <!-- Settings Dropdown -->
             <div class="hidden sm:flex sm:items-center sm:ms-6">
                 <x-dropdown align="right" width="48">

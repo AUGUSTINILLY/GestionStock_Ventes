@@ -12,12 +12,15 @@
                     
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <div>
-                        <a href="{{ route('create_produit') }}" class="btn btn-primary btn-sm">
-                            Ajouter
-                        </a>
-                        <a href="{{ route('produits.import.form') }}" class="btn btn-success btn-sm">
-                            Importer des Produits
-                        </a>
+                            @role('admin|employeur')
+                                <a href="{{ route('create_produit') }}" class="btn btn-primary btn-sm">
+                                    Ajouter
+                                </a>
+                                <a href="{{ route('produits.import.form') }}" class="btn btn-success btn-sm">
+                                    Importer des Produits
+                                </a>
+                            @endrole
+                        
                         </div>
 
                         {{-- FILTRE PAR PRODUIT --}}
@@ -67,20 +70,22 @@
                                 <td>
                                     <a href="{{ route('details_produit', $produit->id) }}"
                                     class="btn btn-info btn-sm">Détails</a>
+                                    @role('admin|employeur')
+                                        <a href="{{ route('update_produit', $produit->id) }}"
+                                        class="btn btn-primary btn-sm">Modifier</a>
 
-                                    <a href="{{ route('update_produit', $produit->id) }}"
-                                    class="btn btn-primary btn-sm">Modifier</a>
-
-                                    <form action="{{ route('supprimer_produit', $produit->id) }}"
-                                        method="POST"
-                                        style="display:inline-block">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button class="btn btn-sm btn-danger"
-                                                onclick="return confirm('Supprimer ce produit ?')">
-                                            Supprimer
-                                        </button>
-                                    </form>
+                                        <form action="{{ route('supprimer_produit', $produit->id) }}"
+                                            method="POST"
+                                            style="display:inline-block">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button class="btn btn-sm btn-danger"
+                                                    onclick="return confirm('Supprimer ce produit ?')">
+                                                Supprimer
+                                            </button>
+                                        </form>
+                                    @endrole
+                                    
                                 </td>
                             </tr>
                         @endforeach

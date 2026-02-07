@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+
 
 class Produit extends Model
 {
@@ -35,5 +37,17 @@ class Produit extends Model
         return $this->belongsToMany(Ravitaillement::class, 'ravitaillement_produit')
             ->withPivot('quantite', 'prix_achat')
             ->withTimestamps();
+    }
+    public function getStockDisponibleAttribute()
+    {
+        $entrees = DB::table('ravitaillement_produit')
+            ->where('produit_id', $this->id)
+            ->sum('quantite');
+
+        $sorties = DB::table('vente_produit')
+            ->where('produit_id', $this->id)
+            ->sum('quantite');
+
+        return $entrees - $sorties;
     }
 }

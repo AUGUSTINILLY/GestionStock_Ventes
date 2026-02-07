@@ -61,11 +61,3 @@
 
     
 </x-app-layout>
-
-@extends('layoutApp')
-
-@section('content')
-<div class="container">
-
-
-@endsection

@@ -8,6 +8,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Validation\ValidationException;
+
 
 
 class VenteController extends Controller
@@ -18,78 +20,67 @@ class VenteController extends Controller
         $produits = Produit::all();
         return view('ventes.create', compact('produits'));
     }
+
     public function store(Request $request)
     {
         $request->validate([
-            'numClient' => 'nullable|string',
-            'numeroClient' => 'nullable|string',
             'date_vente' => 'required|date',
-            'montant_paye' => 'nullable|numeric|min:0',
             'produits' => 'required|array',
             'produits.*.produit_id' => 'required|exists:produits,id',
             'produits.*.quantite' => 'required|integer|min:1',
         ]);
 
-        $vente = null;
+        try {
 
-        DB::transaction(function () use ($request, &$vente) {
+            DB::beginTransaction();
 
-            $total = 0;
-
-            /* ================= 1️⃣ CRÉATION DE LA VENTE ================= */
             $vente = Vente::create([
                 'user_id' => auth()->id(),
                 'numClient' => $request->numClient,
                 'numeroClient' => $request->numeroClient,
                 'date_vente' => $request->date_vente,
-                'total' => 0, // provisoire
-                'statut_paiement' => 'credit', // par défaut
+                'total' => 0,
+                'statut_paiement' => 'credit',
             ]);
 
-            /* ================= 2️⃣ PRODUITS VENDUS ================= */
+            $total = 0;
+
             foreach ($request->produits as $ligne) {
 
-                $produit = Produit::findOrFail($ligne['produit_id']);
+                $produit  = Produit::findOrFail($ligne['produit_id']);
                 $quantite = $ligne['quantite'];
+
+                if ($quantite > $produit->stock_disponible) {
+                    throw ValidationException::withMessages([
+                        'stock' => "Stock insuffisant pour {$produit->nom} (disponible : {$produit->stock_disponible})"
+                    ]);
+                }
 
                 $vente->produits()->attach($produit->id, [
                     'quantite' => $quantite,
                     'prix_vente' => $produit->prix_vente,
                 ]);
 
+                $produit->decrement('stock_actuel', $quantite);
+
                 $total += $quantite * $produit->prix_vente;
             }
 
-            /* ================= 3️⃣ MISE À JOUR DU TOTAL ================= */
-            $vente->update([
-                'total' => $total,
-            ]);
+            $vente->update(['total' => $total]);
 
-            /* ================= 4️⃣ PAIEMENT INITIAL (AVANCE) ================= */
-            $montantPaye = $request->montant_paye ?? 0;
+            DB::commit();
 
-            if ($montantPaye > 0) {
-                $vente->paiements()->create([
-                    'montant' => $montantPaye,
-                    'date_paiement' => now(),
-                    'mode' => 'cash',
-                ]);
-            }
-
-            /* ================= 5️⃣ STATUT DE PAIEMENT ================= */
-            if ($vente->reste_a_payer <= 0) {
-                $vente->update(['statut_paiement' => 'payee']);
-            } elseif ($vente->montant_paye > 0) {
-                $vente->update(['statut_paiement' => 'partielle']);
-            } else {
-                $vente->update(['statut_paiement' => 'credit']);
-            }
-        });
+        } catch (ValidationException $e) {
+            DB::rollBack();
+            return back()->withErrors($e->errors())->withInput();
+        }
 
         return redirect()
             ->route('ventes.recu', $vente->id)
             ->with('success', 'Vente enregistrée avec succès');
     }
+
+
 
 
 

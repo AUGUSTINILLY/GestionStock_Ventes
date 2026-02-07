@@ -29,7 +29,11 @@ Route::get('/welcome', function () {
 
 Route::get('/', [DashboardController::class, 'index'])->middleware(['auth', 'verified'])->name('dashboard');
 
-Route::middleware('auth')->group(function () {
+
+
+// Le Super Administrateur
+Route::middleware(['auth', 'role:admin'])->group(function () {
+
     Route::get('/listUsers', [UserController::class, 'listUsers'])->name('listeUsers');
     Route::get('/editUser/{user}', [UserController::class, 'edit'])->name('editeUser');
     Route::put('/editUser/{user}', [UserController::class, 'update'])->name('updateUser');
@@ -40,8 +44,16 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
-    // ROUTES PRODUITS
-    Route::get('produits', [ProduitController::class, 'Liste_produits'])->name('liste_produits');
+});
+
+// L'employeur
+Route::middleware(['auth', 'role:admin|employeur'])->group(function () {
+
+    // Categorie
+    Route::get('/categories',[CategorieController::class, 'index'])->name('liste_categorie');
+    Route::post('categorie/ajout', [CategorieController::class, 'storeCat'])->name('storecategories');
+
+    // Produits
     Route::get('produits/ajout', [ProduitController::class, 'create_produit'])->name('create_produit');
     Route::post('produits/ajout', [ProduitController::class, 'store_produit'])->name('store_produit');
     Route::get('produits/details/{id}', [ProduitController::class, 'details_produit'])->name('details_produit');
@@ -50,26 +62,30 @@ Route::middleware('auth')->group(function () {
     Route::delete('produits/supprimer/{id}', [ProduitController::class, 'supprimer_produit'])->name('supprimer_produit');
     Route::get('/produits/historique/{produit}', [ProduitController::class, 'historique_produit'])->name('historique_produit');
 
-    
+    // Importer des Produits
     Route::get('/produits/import', [ProduitController::class, 'formImport'])->name('produits.import.form');
-
     Route::post('/produits/import', [ProduitController::class, 'import'])->name('produits.import');
 
 
-    Route::get('/categories',[CategorieController::class, 'index'])->name('liste_categorie');
-    Route::post('categorie/ajout', [CategorieController::class, 'storeCat'])->name('storecategories');
+});
 
+//L'employé
+Route::middleware(['auth', 'role:admin|employeur|employe'])->group(function () {
 
+    
+    // ROUTES PRODUITS
+    Route::get('produits', [ProduitController::class, 'Liste_produits'])->name('liste_produits');
 
+    
     /* ===== VENTES ===== */
     Route::get('/ventes', [VenteController::class, 'index'])->name('ventes.index');
     Route::get('/ventes/create', [VenteController::class, 'create'])->name('ventes.create');
     Route::post('/ventes/store', [VenteController::class, 'store'])->name('ventes.store');
     Route::get('/ventes/{id}/recu', [VenteController::class, 'recu'])->name('ventes.recu');
-
+    
+    //Les Créenciers
     Route::get('/creanciers', [VenteController::class, 'creanciers'])->name('creanciers.index');
     Route::get('/creanciers/{vente}/payer', [VenteController::class, 'formPaiement'])->name('creanciers.payer');
-
     Route::post('/creanciers/{vente}/payer', [VenteController::class, 'payerCredit'])->name('creanciers.payer.store');
 
 
@@ -78,7 +94,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/ravitaillements/store', [RavitaillementController::class, 'store'])->name('ravitaillements.store');
     Route::get('/ravitaillements', [RavitaillementController::class, 'index'])->name('ravitaillements.index');
 
-    /* ====== INVENTAIRE ===== */
+    // Les inventaires
     Route::get('/inventaire', [InventaireController::class, 'index'])->name('inventaire.index');
     Route::get('/fonction', [InventaireController::class, 'fonction'])->name('fonction');
     Route::get('/formPeriode', [InventaireController::class, 'formPeriode'])->name('formPeriode');
@@ -99,8 +115,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/inventaire/export/excel', function () {
         return Excel::download(new InventaireExport, 'inventaire.xlsx');
     })->name('inventaire.export.excel');
-
-    Route::get('/dashboard2', [ProduitController::class, 'dashbordTab'])->name('dashboard2');
 
 });
 
