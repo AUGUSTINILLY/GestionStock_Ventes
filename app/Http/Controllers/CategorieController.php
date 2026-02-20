@@ -8,10 +8,17 @@ use Illuminate\Http\Request;
 class CategorieController extends Controller
 {
     //
-    public function index(){
-        $categories= Categorie::all();
+    public function index(Request $request){
 
-        return view('categorie.index', compact('categories'));
+        $categoriesFiltres = $request->category;
+        
+        $categories= Categorie::query()
+            ->when($categoriesFiltres, function ($query) use ($categoriesFiltres) {
+                $query->where('nom', 'like', "%$categoriesFiltres%");
+            })
+            ->get();
+        $nbrCat = $categories->count();
+        return view('categorie.index', compact('categories', 'categoriesFiltres', 'nbrCat'));
 
     }
     public function creerCat(){
@@ -35,11 +42,25 @@ class CategorieController extends Controller
     public function modifierCat(){
         
     }
-    public function updateCat(){
-        
+    public function updateCat(Request $request, $id){
+        $categorie = Categorie::findorfail($id);
+        $request->validate([
+            'nom' => 'required',
+            'description' => 'required',
+        ]);
+        $categorie->nom = $request->nom;
+        $categorie->description = $request->description;
+
+        $categorie->save();
+
+        return redirect()->back()->with('success', 'Categorie modifié avec succès !');
+
     }
-    public function deleteCat(){
-        
+    public function deleteCat($id){
+        $categorie = Categorie::findorfail($id);
+        $categorie->delete();
+        return redirect()->back()->with('success', 'Categorie modifié avec succès !');
+
     }
     public function historiqueCat(){
         

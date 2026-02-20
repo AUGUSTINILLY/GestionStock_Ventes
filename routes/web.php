@@ -9,6 +9,7 @@ use App\Http\Controllers\VenteController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\DashboardController;
 use App\Exports\InventaireExport;
+use App\Http\Controllers\BackupController;
 use App\Http\Controllers\UserController;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -39,9 +40,6 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::put('/editUser/{user}', [UserController::class, 'update'])->name('updateUser');
     Route::delete('/destroy/{user}', [UserController::class, 'destroy'])->name('destroyUser');
     
-
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
 });
@@ -52,11 +50,12 @@ Route::middleware(['auth', 'role:admin|employeur'])->group(function () {
     // Categorie
     Route::get('/categories',[CategorieController::class, 'index'])->name('liste_categorie');
     Route::post('categorie/ajout', [CategorieController::class, 'storeCat'])->name('storecategories');
+    Route::put('/categorie/{id}', [CategorieController::class, 'updateCat'])->name('updatecategorie');
+    Route::delete('/categorie/{id}', [CategorieController::class, 'deleteCat'])->name('deletecategorie');
 
     // Produits
     Route::get('produits/ajout', [ProduitController::class, 'create_produit'])->name('create_produit');
     Route::post('produits/ajout', [ProduitController::class, 'store_produit'])->name('store_produit');
-    Route::get('produits/details/{id}', [ProduitController::class, 'details_produit'])->name('details_produit');
     Route::get('produits/modifier/{id}', [ProduitController::class, 'modifier_produit'])->name('modifier_produit');
     Route::post('produits/modifier/{id}', [ProduitController::class, 'update_produit'])->name('update_produit');
     Route::delete('produits/supprimer/{id}', [ProduitController::class, 'supprimer_produit'])->name('supprimer_produit');
@@ -72,9 +71,14 @@ Route::middleware(['auth', 'role:admin|employeur'])->group(function () {
 //L'employé
 Route::middleware(['auth', 'role:admin|employeur|employe'])->group(function () {
 
-    
+    //Profil Utilisateur
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+
     // ROUTES PRODUITS
     Route::get('produits', [ProduitController::class, 'Liste_produits'])->name('liste_produits');
+    Route::get('produits/details/{id}', [ProduitController::class, 'details_produit'])->name('details_produit');
+    Route::get('produits/stockFaible', [ProduitController::class, 'stockFaible'])->name('stockFaible');
 
     
     /* ===== VENTES ===== */
@@ -82,17 +86,23 @@ Route::middleware(['auth', 'role:admin|employeur|employe'])->group(function () {
     Route::get('/ventes/create', [VenteController::class, 'create'])->name('ventes.create');
     Route::post('/ventes/store', [VenteController::class, 'store'])->name('ventes.store');
     Route::get('/ventes/{id}/recu', [VenteController::class, 'recu'])->name('ventes.recu');
-    
+    Route::get('/ventesJour', [VenteController::class, 'ventesJour'])->name('ventesJour');
+    Route::get('/ventesMois', [VenteController::class, 'ventesMois'])->name('ventesMois');
+
+
     //Les Créenciers
     Route::get('/creanciers', [VenteController::class, 'creanciers'])->name('creanciers.index');
     Route::get('/creanciers/{vente}/payer', [VenteController::class, 'formPaiement'])->name('creanciers.payer');
     Route::post('/creanciers/{vente}/payer', [VenteController::class, 'payerCredit'])->name('creanciers.payer.store');
+    Route::get('/creanciers/{id}/recu', [VenteController::class, 'recu_creancier'])->name('creanciers.recu');
 
 
     /* ===== RAVITAILLEMENT ===== */
     Route::get('/ravitaillements/create', [RavitaillementController::class, 'create'])->name('ravitaillements.create');
     Route::post('/ravitaillements/store', [RavitaillementController::class, 'store'])->name('ravitaillements.store');
     Route::get('/ravitaillements', [RavitaillementController::class, 'index'])->name('ravitaillements.index');
+    Route::get('/ravitaillementProduit/{id}', [RavitaillementController::class, 'ravitaillerProduit'])->name('ravitaillerProduit');
+    Route::post('/ravitaillementProduit/{id}', [RavitaillementController::class, 'ravitaillementProduit'])->name('ravitaillementProduit');
 
     // Les inventaires
     Route::get('/inventaire', [InventaireController::class, 'index'])->name('inventaire.index');
@@ -110,8 +120,15 @@ Route::middleware(['auth', 'role:admin|employeur|employe'])->group(function () {
 
     Route::get('/inventaire/periodeDate/resultat', [InventaireController::class, 'inventairePeriodeDate'])->name('inventaire.periodeDate.resultat');
 
+    //Route::get('/backup/database', [BackupController::class, 'download'])->name('backup.database');
+    
+    Route::get('/backup/run', [BackupController::class, 'run'])->middleware('auth');
 
 
+    Route::get('/backup/download/{file}', [BackupController::class, 'download'])
+        ->name('backup.download')
+        ->middleware('auth');
+        
     Route::get('/inventaire/export/excel', function () {
         return Excel::download(new InventaireExport, 'inventaire.xlsx');
     })->name('inventaire.export.excel');

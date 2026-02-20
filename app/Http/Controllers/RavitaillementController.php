@@ -62,6 +62,47 @@ class RavitaillementController extends Controller
         return redirect()->back()->with('success', 'Ravitaillement enregistré avec succès');
     }
 
+    public function ravitaillerProduit($id){
+        $produit = Produit::findOrFail($id);
+        return view('ravitaillements.ravitaillementProduit', compact('produit'));
+    }
+
+    public function ravitaillementProduit(Request $request, $id)
+    {
+        $request->validate([
+            'fournisseur' => 'required|string',
+            'numeroFournisseur' => 'nullable|string',
+            'date_ravitaillement' => 'required|date',
+            'quantite' => 'required|integer|min:1',
+        ]);
+
+        DB::transaction(function () use ($request, $id) {
+
+            $produit = Produit::findOrFail($id);
+
+            $quantite = $request->quantite;
+            $prixAchat = $produit->prix_achat;
+
+            // 1️⃣ Création du ravitaillement
+            $ravitaillement = Ravitaillement::create([
+                'fournisseur' => $request->fournisseur,
+                'numeroFournisseur' => $request->numeroFournisseur,
+                'date_ravitaillement' => $request->date_ravitaillement,
+                'total' => $quantite * $prixAchat,
+            ]);
+
+            // 2️⃣ Attacher le produit
+            $ravitaillement->produits()->attach($produit->id, [
+                'quantite' => $quantite,
+                'prix_achat' => $prixAchat,
+            ]);
+        });
+
+        return redirect()->back()
+            ->with('success', 'Ravitaillement du produit effectué avec succès');
+    }
+
+
     public function index(Request $request)
     {
         $date = $request->date;

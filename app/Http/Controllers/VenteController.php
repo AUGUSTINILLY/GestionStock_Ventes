@@ -20,9 +20,148 @@ class VenteController extends Controller
         $produits = Produit::all();
         return view('ventes.create', compact('produits'));
     }
+    
+
+    public function ventesJour(Request $request)
+    {
+        $today = now()->toDateString();
+
+        /* =======================
+        * FILTRE PRODUIT
+        * ======================= */
+        $produitId = $request->produit_id;
+
+        /* =======================
+        * REQUETE VENTES DU JOUR
+        * ======================= */
+        $ventesJour = Vente::with('produits')
+            ->whereDate('date_vente', $today)
+            ->when($produitId, function ($query) use ($produitId) {
+                $query->whereHas('produits', function ($q) use ($produitId) {
+                    $q->where('produits.id', $produitId);
+                });
+            })
+            ->orderBy('date_vente', 'desc')
+            ->get();
+
+        /* =======================
+        * MONTANT TOTAL
+        * ======================= */
+        $totalVentes = $ventesJour->sum('total');
+
+        /* =======================
+        * NOMBRE TOTAL PRODUITS VENDUS
+        * ======================= */
+        $totalProduits = $ventesJour->flatMap(function ($vente) {
+            return $vente->produits;
+        })->sum('pivot.quantite');
+
+        /* =======================
+        * CALCUL BENEFICE
+        * ======================= */
+        $benefice = 0;
+
+        foreach ($ventesJour as $vente) {
+            foreach ($vente->produits as $produit) {
+
+                $quantite = $produit->pivot->quantite;
+                $prixVente = $produit->pivot->prix_vente;
+                $prixAchat = $produit->prix_achat;
+
+                $benefice += ($prixVente - $prixAchat) * $quantite;
+            }
+        }
+
+        /* =======================
+        * LISTE PRODUITS POUR FILTRE
+        * ======================= */
+        $produits = Produit::orderBy('nom')->get();
+
+        return view('ventes.ventesJour', compact(
+            'ventesJour',
+            'totalVentes',
+            'benefice',
+            'totalProduits',
+            'produits',
+            'produitId'
+        ));
+    }
+
+
+
+    public function ventesMois(Request $request)
+    {
+        /* =======================
+        * MOIS SELECTIONNE
+        * ======================= */
+        $mois = $request->mois ?? now()->format('Y-m');
+
+        $produitId = $request->produit_id;
+
+        /* =======================
+        * REQUETE VENTES DU MOIS
+        * ======================= */
+        $ventesMois = Vente::with('produits')
+            ->whereYear('date_vente', substr($mois, 0, 4))
+            ->whereMonth('date_vente', substr($mois, 5, 2))
+            ->when($produitId, function ($query) use ($produitId) {
+                $query->whereHas('produits', function ($q) use ($produitId) {
+                    $q->where('produits.id', $produitId);
+                });
+            })
+            ->orderBy('date_vente', 'desc')
+            ->get();
+
+        /* =======================
+        * TOTAL VENTES
+        * ======================= */
+        $totalVentes = $ventesMois->sum('total');
+
+        /* =======================
+        * TOTAL PRODUITS VENDUS
+        * ======================= */
+        $totalProduits = $ventesMois->flatMap(function ($vente) {
+            return $vente->produits;
+        })->sum('pivot.quantite');
+
+        /* =======================
+        * BENEFICE
+        * ======================= */
+        $benefice = 0;
+
+        foreach ($ventesMois as $vente) {
+            foreach ($vente->produits as $produit) {
+
+                $quantite = $produit->pivot->quantite;
+                $prixVente = $produit->pivot->prix_vente;
+                $prixAchat = $produit->prix_achat;
+
+                $benefice += ($prixVente - $prixAchat) * $quantite;
+            }
+        }
+
+        /* =======================
+        * PRODUITS POUR FILTRE
+        * ======================= */
+        $produits = Produit::orderBy('nom')->get();
+
+        return view('ventes.ventesMois', compact(
+            'ventesMois',
+            'totalVentes',
+            'benefice',
+            'totalProduits',
+            'produits',
+            'produitId',
+            'mois'
+        ));
+    }
+
+
+    
 
     public function store(Request $request)
     {
+        
         $request->validate([
             'date_vente' => 'required|date',
             'produits' => 'required|array',
@@ -61,12 +200,37 @@ class VenteController extends Controller
                     'prix_vente' => $produit->prix_vente,
                 ]);
 
-                $produit->decrement('stock_actuel', $quantite);
+                //$produit->decrement('stock_disponible', $quantite);
 
                 $total += $quantite * $produit->prix_vente;
             }
 
             $vente->update(['total' => $total]);
+
+            $montantPaye = $request->montant_paye ?? 0;
+
+            // Enregistrer paiement si > 0
+            if (($montantPaye > 0)&&($montantPaye < $total)) {
+                $vente->paiements()->create([
+                        'montant' => $montantPaye,
+                        'date_paiement' => now(),
+                        'mode' => 'cash',
+                    ]);
+                
+            }else{
+                    throw ValidationException::withMessages([
+                        'Montant' => "Le montant payé {$montantPaye} est supérieur au cout des produits achétés {$vente->total}"
+                    ]);
+                }
+
+            // Déterminer le statut
+            if ($montantPaye == 0) {
+                $vente->update(['statut_paiement' => 'credit']);
+            } elseif ($montantPaye < $vente->total) {
+                $vente->update(['statut_paiement' => 'partielle']);
+            } else {
+                $vente->update(['statut_paiement' => 'payee']);
+            }
 
             DB::commit();
 
@@ -79,9 +243,6 @@ class VenteController extends Controller
             ->route('ventes.recu', $vente->id)
             ->with('success', 'Vente enregistrée avec succès');
     }
-
-
-
 
 
     public function recu($id)
@@ -149,9 +310,19 @@ class VenteController extends Controller
         });
 
         return redirect()
-            ->route('creanciers.index')
+            ->route('creanciers.recu', $vente->id)
             ->with('success', 'Paiement enregistré avec succès');
         }
+
+    public function recu_creancier($id)
+    {
+        $vente = Vente::with('produits')->findOrFail($id);
+
+        $pdf = Pdf::loadView('creanciers.recu_pdf', compact('vente'));
+
+        return $pdf->stream('recu_vente_'.$vente->id.'.pdf');
+        // ou ->download(...)
+    }
 
 
 

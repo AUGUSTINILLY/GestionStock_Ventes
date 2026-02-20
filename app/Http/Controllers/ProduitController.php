@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Imports\ProduitsImport;
 use Maatwebsite\Excel\Facades\Excel;
-
+use Spatie\FlareClient\View;
 
 class ProduitController extends Controller
 {
@@ -27,6 +27,8 @@ class ProduitController extends Controller
             })
             ->get();
 
+        $nbrProduit = $produits->count();
+
         // Calcul stock actuel pour chaque produit
         foreach ($produits as $produit) {
 
@@ -41,7 +43,7 @@ class ProduitController extends Controller
             $produit->stock_actuel = $entrees - $sorties;
         }
 
-        return view('produits.index', compact('produits', 'produitFiltre', 'categories'));
+        return view('produits.index', compact('produits', 'produitFiltre', 'categories', 'nbrProduit'));
 
         
     }
@@ -57,6 +59,7 @@ class ProduitController extends Controller
             })
             ->get();
 
+        $nbrProduit = $produits->count();
         // Calcul stock actuel pour chaque produit
         foreach ($produits as $produit) {
 
@@ -71,15 +74,10 @@ class ProduitController extends Controller
             $produit->stock_actuel = $entrees - $sorties;
         }
 
-        return view('produits.index', compact('produits', 'produitFiltre'));
+        return view('produits.index', compact('produits', 'produitFiltre', 'nbrProduit'));
     }
 
 
-    // Présentation des Articles
-    //public function afficheArticles(){
-    //    $articles = Article::with('categorie')->get();
-    //    return view('articles.afficheArticles', compact('articles'));
-    //}
     
     //Ajout d'article
     public function create_produit()
@@ -111,8 +109,9 @@ class ProduitController extends Controller
     }
     //Détails d'un article
     public function details_produit($id){
+        $categories= Categorie::all();
         $produit = Produit::findOrFail($id);
-        return view('produits.details', compact('produit'));
+        return view('produits.details', compact('produit','categories'));
     }
     //modifier un Article
     public function modifier_produit($id){
@@ -207,6 +206,39 @@ class ProduitController extends Controller
 
         return redirect()->route('liste_produits')
             ->with('success', 'Produits importés avec succès');
+    }
+
+    public function stockFaible(Request $request){
+        $categories = Categorie::all();
+        $stockFaible = DB::table('produits')
+            ->leftJoin('ravitaillement_produit as r', 'produits.id', '=', 'r.produit_id')
+            ->leftJoin('vente_produit as v', 'produits.id', '=', 'v.produit_id')
+            ->select(
+                'produits.id',
+                DB::raw('COALESCE(SUM(r.quantite),0) - COALESCE(SUM(v.quantite),0) as stock')
+            )
+            ->groupBy('produits.id')
+            ->having('stock', '<=', 10)
+            ->count();
+
+        $produitsFaibles = Produit::with('categorie')->get()->filter(fn ($p) => $p->stock_disponible <= 5);
+
+        // Calcul stock actuel pour chaque produit
+        foreach ($produitsFaibles as $produit) {
+
+            $entrees = DB::table('ravitaillement_produit')
+                ->where('produit_id', $produit->id)
+                ->sum('quantite');
+
+            $sorties = DB::table('vente_produit')
+                ->where('produit_id', $produit->id)
+                ->sum('quantite');
+
+            $produit->stock_actuel = $entrees - $sorties;
+        }
+
+
+        return view('produits.stockFaible', compact('produitsFaibles', 'stockFaible', 'categories'));
     }
 
 }

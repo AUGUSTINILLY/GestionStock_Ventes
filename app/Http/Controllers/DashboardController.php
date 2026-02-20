@@ -48,8 +48,8 @@ class DashboardController extends Controller
 
         // Produits en stock faible
         $stockFaible = Produit::all()
-        ->filter(fn ($p) => $p->stock_actuel <= 5)
-        ->count();
+            ->filter(fn ($p) => $p->stock_disponible <= 5)
+            ->count();
         /* =======================
          * GRAPHIQUE VENTES PAR JOUR
          * ======================= */

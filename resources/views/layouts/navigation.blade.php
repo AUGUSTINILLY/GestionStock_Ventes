@@ -36,67 +36,89 @@
                         {{ __('Ventes') }}
                     </x-nav-link>
 
-                    <x-nav-link :href="route('inventaire.periodeDate.form')" :active="request()->routeIs('inventaire.periodeDate.form')">
-                        {{ __('Inventaire Général') }}
+                    <x-nav-link :href="route('creanciers.index')" :active="request()->routeIs('creanciers.*')">
+                        {{ __('Creanciers') }}
                     </x-nav-link>
-
-                    <x-nav-link :href="route('formPeriode')" :active="request()->routeIs('formPeriode')">
-                        {{ __('Inventaire Par periode') }}
-                    </x-nav-link>
-
-                    <x-nav-link :href="route('inventaire.index')" :active="request()->routeIs('inventaire.index')">
-                        {{ __('Inventaire') }}
-                    </x-nav-link>
-
-                    
 
                 
                 </div>
             </div>
 
+            <!-- Inventaire -->
             <div class="hidden sm:flex sm:items-center sm:ms-6">
                 <x-dropdown align="right" width="48">
                     <x-slot name="trigger">
                         <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition ease-in-out duration-150">
-                
+                            <div>Inventaire</div>
 
-                            <div>
-                                
-                                <svg xmlns="http://www.w3.org/2000/svg" 
-                                    class="h-6 w-6" 
-                                    fill="none" 
-                                    viewBox="0 0 24 24" 
-                                    stroke="currentColor">
-                                <path stroke-linecap="round" 
-                                        stroke-linejoin="round" 
-                                        stroke-width="2" 
-                                        d="M11.049 2.927c.3-1.14 1.952-1.14 2.252 0a1.724 1.724 0 002.573 1.02c.986-.57 2.197.444 1.627 1.43a1.724 1.724 0 001.02 2.573c1.14.3 1.14 1.952 0 2.252a1.724 1.724 0 00-1.02 2.573c.57.986-.444 2.197-1.43 1.627a1.724 1.724 0 00-2.573 1.02c-.3 1.14-1.952 1.14-2.252 0a1.724 1.724 0 00-2.573-1.02c-.986.57-2.197-.444-1.627-1.43a1.724 1.724 0 00-1.02-2.573c-1.14-.3-1.14-1.952 0-2.252a1.724 1.724 0 001.02-2.573c-.57-.986.444-2.197 1.43-1.627a1.724 1.724 0 002.573-1.02z" />
-                                <path stroke-linecap="round" 
-                                        stroke-linejoin="round" 
-                                        stroke-width="2" 
-                                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <div class="ms-1">
+                                <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
                                 </svg>
-
                             </div>
                         </button>
                     </x-slot>
 
                     <x-slot name="content">
-                        <x-dropdown-link :href="route('liste_produits')">
-                            {{ __('utilisateurs') }}
+                        <!-- Inventare du Jour -->
+                        <x-dropdown-link :href="route('inventaire.index')" :active="request()->routeIs('inventaire.index')">
+                            {{ __('Inventaire') }}
+                        </x-dropdown-link>
+                        <!-- Inventaire Par Periode -->
+                        <x-dropdown-link :href="route('inventaire.periodeDate.form')" :active="request()->routeIs('inventaire.periodeDate.form')">
+                            {{ __('Inventaire Général') }}
                         </x-dropdown-link>
 
-                        
+                        <x-dropdown-link :href="route('formPeriode')" :active="request()->routeIs('formPeriode')">
+                            {{ __('Inventaire Par periode') }}
+                        </x-dropdown-link>
                     </x-slot>
                 </x-dropdown>
             </div>
+            <!-- Fin Inventaire -->
+
+            <!-- Administration -->
+            <div class="hidden sm:flex sm:items-center sm:ms-6">
+                <x-dropdown align="right" width="48">
+                    <x-slot name="trigger">
+                        <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition ease-in-out duration-150">
+                            <div>Administration</div>
+
+                            <div class="ms-1">
+                                <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                                </svg>
+                            </div>
+                        </button>
+                    </x-slot>
+
+                    <x-slot name="content">
+                        <!-- Les utilisateusr -->
+                        @role('admin')
+                        <x-dropdown-link :href="route('listeUsers')" :active="request()->routeIs('inventaire.index')">
+                            {{ __('Utilisateurs') }}
+                        </x-dropdown-link>
+                        @endrole
+                        <!-- Les Produits -->
+                        <x-dropdown-link :href="route('liste_produits')" :active="request()->routeIs('inventaire.periodeDate.form')">
+                            {{ __('Produits') }}
+                        </x-dropdown-link>
+                        <!-- Les Catégories de produit -->
+                        <x-dropdown-link :href="route('liste_categorie')" :active="request()->routeIs('formPeriode')">
+                            {{ __('Catégories') }}
+                        </x-dropdown-link>
+                    </x-slot>
+                </x-dropdown>
+            </div>
+            <!-- Fin Administration -->
+            
 
             <!-- Settings Dropdown -->
             <div class="hidden sm:flex sm:items-center sm:ms-6">
                 <x-dropdown align="right" width="48">
                     <x-slot name="trigger">
                         <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition ease-in-out duration-150">
-                            <div{{ auth()->user()->name }}</div>
+                            <div>{{ auth()->user()->name }}</div>
 
                             <div class="ms-1">
                                 <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">

@@ -10,45 +10,55 @@
 <div class="row mb-4">
                         <div class="col-md-3">
                             <div class="card text-bg-white">
+                                <a href="{{ route('ventesJour') }}">
                                 <div class="card-body">
                                     <h6>Ventes aujourd’hui</h6>
                                     <h3 class="text-green-600 font-bold">
                                         {{ number_format($ventesJour) }} FCFA
                                     </h3>
                                 </div>
+                                </a>
                             </div>
                         </div>
 
                         <div class="col-md-3">
                             <div class="card text-bg-white">
+                                <a href="{{ route('ventesMois') }}">
                                 <div class="card-body">
                                     <h6>Ventes du mois</h6>
                                     <h3 class="font-bold">
                                         {{ number_format($ventesMois) }} FCFA
                                     </h3>
                                 </div>
+                            </a>
                             </div>
                         </div>
 
                         <div class="col-md-3">
+                            
                             <div class="card text-bg-white">
+                                <a href="{{ route('creanciers.index') }}">
                                 <div class="card-body">
                                     <h6>Crédits en cours</h6>
                                     <h3 class="text-red-600 font-bold">
                                         {{ number_format($totalCredits) }} FCFA
                                     </h3>
                                 </div>
+                                </a>
                             </div>
+                            
                         </div>
 
                         <div class="col-md-3">
                             <div class="card text-bg-white">
+                                <a href="{{ route('stockFaible') }}">
                                 <div class="card-body">
                                     <h6>Stock faible</h6>
-                                    <h3 class="text-orange-500 font-bold">
+                                    <h2 class="text-red-600 font-bold">
                                         {{ $stockFaible }} produits
-                                    </h3>
+                                    </h2>
                                 </div>
+                                </a>
                             </div>
                         </div>
                     </div>

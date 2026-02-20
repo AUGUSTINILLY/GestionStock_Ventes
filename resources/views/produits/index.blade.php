@@ -20,9 +20,12 @@
                                     Importer des Produits
                                 </a>
                             @endrole
+                            
                         
                         </div>
-
+                        <div>
+                            <h3>Total : {{$nbrProduit}}</h3>
+                        </div>
                         {{-- FILTRE PAR PRODUIT --}}
                         <form method="GET" class="d-flex">
                             <input type="text"
