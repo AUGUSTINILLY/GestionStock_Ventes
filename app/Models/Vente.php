@@ -60,4 +60,6 @@ class Vente extends Model
     {
         return $this->reste_a_payer > 0;
     }
+
+    
 }
